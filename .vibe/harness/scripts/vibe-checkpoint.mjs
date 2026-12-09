@@ -192,6 +192,7 @@ record('session-log.exists', existsSync(sessionLogPath), existsSync(sessionLogPa
 let status = null;
 let statusOk = false;
 let handoffFreshest = null;
+let handoffOverBudget = null;
 let sessionLogLastDate = null;
 try {
   if (!existsSync(statusPath)) {
@@ -228,12 +229,14 @@ try {
     const bytes = Buffer.byteLength(content, 'utf8');
     const lines = content.split(/\r?\n/).length;
     const ok = bytes <= MAX_HANDOFF_BYTES && lines <= MAX_HANDOFF_LINES;
+    const size = `bytes=${bytes}/${MAX_HANDOFF_BYTES}, lines=${lines}/${MAX_HANDOFF_LINES}`;
+    handoffOverBudget = ok ? null : size;
     record(
       'handoff.budget',
       ok,
       ok
-        ? `bytes=${bytes}/${MAX_HANDOFF_BYTES}, lines=${lines}/${MAX_HANDOFF_LINES}`
-        : `handoff too large for active context: bytes=${bytes}/${MAX_HANDOFF_BYTES}, lines=${lines}/${MAX_HANDOFF_LINES}. Archive old history and keep only current state, verification, risks, and restart steps.`,
+        ? size
+        : `handoff too large for active context: ${size}. Archive old history and keep only current state, verification, risks, and restart steps.`,
     );
   }
 } catch (e) {
@@ -309,9 +312,12 @@ try {
 const anyFail = results.some((r) => !r.ok);
 
 if (PRECOMPACT_HOOK_MODE) {
-  // A stale narrative only warns before compaction: blocking a full context helps
-  // nobody. Missing or broken state still blocks, as before.
-  const blocking = results.filter((entry) => !entry.ok && entry.id !== 'handoff.fresh');
+  // A stale or oversized narrative only warns before compaction: blocking a full context
+  // helps nobody, and a session that cannot compact has no room left to trim the handoff.
+  // Missing or broken state still blocks, as before.
+  const warnsOnly = (entry) => entry.id === 'handoff.fresh'
+    || (entry.id === 'handoff.budget' && handoffOverBudget !== null);
+  const blocking = results.filter((entry) => !entry.ok && !warnsOnly(entry));
   if (blocking.length > 0) {
     for (const r of blocking) {
       process.stderr.write(`[FAIL] ${r.id} - ${r.detail}\n`);
@@ -320,10 +326,17 @@ if (PRECOMPACT_HOOK_MODE) {
     process.exit(2);
   }
   if (anyFail) {
-    const systemMessage = `[vibe-checkpoint] handoff narrative last updated ${describeAge(handoffFreshest)}; `
-      + `session-log last entry ${sessionLogLastDate ?? 'n/a'}. Compaction continues - refresh the current-state `
-      + 'section of .vibe/agent/handoff.md at the next boundary.';
-    process.stdout.write(`${JSON.stringify({ systemMessage })}\n`);
+    const notes = [];
+    if (results.some((entry) => entry.id === 'handoff.fresh' && !entry.ok)) {
+      notes.push(`handoff narrative last updated ${describeAge(handoffFreshest)}; `
+        + `session-log last entry ${sessionLogLastDate ?? 'n/a'}. Compaction continues - refresh the current-state `
+        + 'section of .vibe/agent/handoff.md at the next boundary.');
+    }
+    if (handoffOverBudget !== null) {
+      notes.push(`.vibe/agent/handoff.md is over its size budget (${handoffOverBudget}). Compaction continues - `
+        + 'move superseded sections to an archive file at the next boundary.');
+    }
+    process.stdout.write(`${JSON.stringify({ systemMessage: `[vibe-checkpoint] ${notes.join(' ')}` })}\n`);
   }
   process.exit(0);
 }

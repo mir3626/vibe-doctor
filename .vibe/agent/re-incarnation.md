@@ -63,7 +63,7 @@ Astra 프로필은 `astra-rules.md` 상태 계약대로 handoff 맨 위 「현�
   handoff + session-log 갱신 → 현재 작업을 Generator/Evaluator로 위임해 격리.
 
 PreCompact hook(`.vibe/harness/scripts/vibe-checkpoint.mjs`)은 이 규칙을 강제하지 않는다. git 스냅샷을
-`.vibe/runs/precompact-snapshot.md`(git 무시)에 남기고, 서술이 묵었으면 경고만 한다 — 상태 파일을 고치거나
+`.vibe/runs/precompact-snapshot.md`(git 무시)에 남기고, 서술이 묵었거나 handoff가 크기 한도를 넘으면 경고만 한다 — 상태 파일을 고치거나
 압축을 막지 않는다(파일 없음·문서 손상일 때만 막는다). 갱신 책임은 self-assessment 에 있다.
 
 ## Re-incarnation 트리거 (드물지만 명시)

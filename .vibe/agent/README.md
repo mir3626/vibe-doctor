@@ -35,7 +35,7 @@ of truth), `.vibe/agent/*`는 다음 세 가지 문제를 해결한다:
 | `re-incarnation.md` | fresh Orchestrator 부팅 프로토콜 (읽기 순서, 체크포인트 규정, tripwire). |
 | `../harness/scripts/vibe-preflight.mjs` | 새 Sprint 시작 전 기계적 체크(git/deps/provider/status/handoff staleness). |
 | `../harness/scripts/vibe-agent-session-start.mjs` | Provider-neutral session start entrypoint. Claude/Codex/other CLI providers use it for session-start logging, harness version check, and model registry check. |
-| `../harness/scripts/vibe-checkpoint.mjs` | PreCompact hook이 호출. handoff/session-log가 stale하면 압축을 block. |
+| `../harness/scripts/vibe-checkpoint.mjs` | PreCompact hook이 호출. 상태 파일이 없거나 문서가 손상됐으면 압축을 block하고, 서술이 묵었거나 handoff가 크기 한도를 넘으면 경고만 한다. |
 
 ## 버전
 

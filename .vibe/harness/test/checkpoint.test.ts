@@ -196,6 +196,42 @@ describe('vibe-checkpoint', () => {
     assert.match(budget?.detail ?? '', /handoff too large/);
   });
 
+  it('warns instead of blocking compaction when the handoff is over its size budget', async () => {
+    const root = await makeTempDir('checkpoint-precompact-budget-');
+    await writeCheckpointState(root, new Date().toISOString(), `# Handoff\n\n${'x'.repeat(150_000)}\n`);
+
+    const result = spawnSync(process.execPath, [checkpointScriptPath, '--precompact-hook'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      input: JSON.stringify({ hook_event_name: 'PreCompact', cwd: root, trigger: 'auto' }),
+    });
+
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    const output = JSON.parse(result.stdout) as { systemMessage?: string };
+    assert.match(output.systemMessage ?? '', /handoff\.md is over its size budget \(bytes=\d+\/\d+, lines=\d+\/\d+\)/);
+    assert.doesNotMatch(output.systemMessage ?? '', /narrative last updated/);
+  });
+
+  it('still blocks compaction when the handoff cannot be read', async () => {
+    const root = await makeTempDir('checkpoint-precompact-unreadable-');
+    await writeCheckpointState(root, new Date().toISOString());
+    const handoffPath = path.join(root, '.vibe', 'agent', 'handoff.md');
+    await rm(handoffPath);
+    await mkdir(handoffPath);
+
+    const result = spawnSync(process.execPath, [checkpointScriptPath, '--precompact-hook'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    });
+
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /\[FAIL\] handoff\.budget/);
+  });
+
   describe('docs.integrity', () => {
     it('passes for tracked healthy boot docs and ignores missing GEMINI.md', async () => {
       const root = await makeTempDir('checkpoint-docs-healthy-');
@@ -334,6 +370,26 @@ describe('vibe-checkpoint', () => {
       assert.equal(result.status, 0);
       assert.equal(result.stderr, '');
       assert.match(output.systemMessage ?? '', /handoff narrative last updated \d+d ago; session-log last entry 2026-04-16/);
+    });
+
+    it('carries both warnings when the narrative is stale and the handoff is oversized', async () => {
+      const { root } = await staleGitState('checkpoint-precompact-stale-oversized-');
+      const handoffPath = path.join(root, '.vibe', 'agent', 'handoff.md');
+      await writeFile(handoffPath, `# Handoff\n\n${'x'.repeat(150_000)}\n`, 'utf8');
+      const old = new Date('2000-01-01T00:00:00.000Z');
+      await utimes(handoffPath, old, old);
+
+      const result = spawnSync(process.execPath, [checkpointScriptPath, '--precompact-hook'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      });
+
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, '');
+      const output = JSON.parse(result.stdout) as { systemMessage?: string };
+      assert.match(output.systemMessage ?? '', /handoff narrative last updated \d+d ago/);
+      assert.match(output.systemMessage ?? '', /handoff\.md is over its size budget/);
     });
 
     it('leaves handoff.md unchanged without the opt-in flag', async () => {

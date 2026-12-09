@@ -10,13 +10,14 @@
 
 ## Latest Highlights
 
-### v1.24.0 (2026-11-20) - The charter says which rules apply; evidence must show what the user will see
+### v1.24.1 (2026-12-09) - An oversized handoff no longer blocks compaction
 
-- From one downstream session's report (Fable 5.2 on Astra, an impression from use, not a benchmark): `CLAUDE.md` loaded 23 KB every session and after every compaction, and under the Astra profile about 1 KB of it applied. It now opens with which profile follows what, then the project rules, then the rules for every profile; the Legacy charter comes last, and the detail (role, trigger and Sprint procedure, the script table) moved to `docs/context/charter-extensions.md`, read on demand (23.3 KB to 9 KB).
-- A new section for every profile says what evidence is for anything people look at, read or use: the default view and state, every variant it ships in, each separable part alone. Two defects in that session passed every check and its own review with screenshots of the wrong thing; the user found both.
-- The §14 wiring table is for harness-file changes. A product-code change reports `verified-callers` and its tests, not fourteen `n/a` rows.
-- First sync of a project made from the template: a harness file identical to the installed version's copy is replaced instead of reported as a conflict "without sync history" (that session: 21 conflicts, 20 of them unmodified files).
-- See [docs/release/v1.24.0.md](docs/release/v1.24.0.md).
+- In a downstream project the handoff passed its 96 KB budget and the PreCompact check counted that as a blocking failure: compaction was refused in two sessions until they stopped with `Prompt is too long`, and a session that cannot compact has no room left to trim the file. The check now warns about the size and lets compaction continue, as it already did for a stale narrative. Missing or unreadable state still blocks, and `npm run vibe:checkpoint` still fails on an over-budget handoff.
+- See [docs/release/v1.24.1.md](docs/release/v1.24.1.md).
+
+### Previous: v1.24.0 (2026-11-20) - The charter says which rules apply; evidence must show what the user will see
+
+- `CLAUDE.md` opens with which profile follows what (23.3 KB to 9 KB; the role, trigger and Sprint detail moved to `docs/context/charter-extensions.md`). A new section for every profile says what evidence has to show. The §14 wiring table is for harness-file changes. A first sync no longer reports unmodified files as conflicts.
 
 ### Previous: v1.23.3 (2026-11-19) - The harness closes its browser reliably on Windows
 
@@ -463,7 +464,7 @@ Root `src/**`, `scripts/**`, `test/**`, `app/**`, `components/**`, and `lib/**` 
 
 ## 버전 / tag 정책
 
-현재 릴리스는 `harnessVersion: 1.24.0` 입니다. 릴리스를 자를 때는 `package.json`, `.vibe/config.json`, release note, tag를 같은 버전으로 맞춥니다.
+현재 릴리스는 `harnessVersion: 1.24.1` 입니다. 릴리스를 자를 때는 `package.json`, `.vibe/config.json`, release note, tag를 같은 버전으로 맞춥니다.
 
 - `harnessVersion` 은 `.vibe/config.json` 과 `package.json` 에 semver로 기록합니다.
 - 각 minor/patch 릴리스는 해당 커밋에 `vMAJOR.MINOR.PATCH` git tag를 붙인 뒤 origin에 push합니다.

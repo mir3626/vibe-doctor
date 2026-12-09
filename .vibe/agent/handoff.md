@@ -3,7 +3,20 @@
 PROJECT NOT INITIALIZED.
 This is the upstream template; downstream product work still requires /vibe-init.
 
-## Current — v1.24.0 released (the charter says which rules apply; evidence must show what the user will see) / 2026-11-20
+## Current — v1.24.1 in release (an oversized handoff no longer blocks compaction) / 2026-12-09
+
+- Owner directive from the osint-stock-screener session (Fable 5.2 on Astra): fix the PreCompact
+  check and carry the fix upstream. There the handoff passed the 96 KB budget on 2026-12-08, the
+  check exited 2 on `handoff.budget`, and two sessions had no compaction until they stopped with
+  `Prompt is too long`; a manual `/compact` was refused. `docs/release/v1.24.1.md` has the record.
+- `vibe-checkpoint.mjs` in PreCompact mode: an over-budget handoff warns (`systemMessage` with the
+  sizes) and compaction continues; missing or unreadable state still blocks; the direct command
+  still exits 1. Three tests, two seeded bugs caught. `.vibe/agent/README.md` and
+  `re-incarnation.md` say what blocks and what warns. Gap row `gap-precompact-budget-deadlock`.
+- Not changed: the warning reaches the user; nothing tells the agent the handoff is over budget.
+- Next: release verification, commit, annotated tag, atomic push, CI, then sync osint-stock-screener.
+
+## Previous — v1.24.0 released (the charter says which rules apply; evidence must show what the user will see) / 2026-11-20
 
 - Owner directive from the downstream sprite-generator session (Fable 5.2 on Astra): apply that
   session's report on the harness, quality first, and release. The report is an impression from use,
