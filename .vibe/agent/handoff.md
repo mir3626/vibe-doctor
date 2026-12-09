@@ -3,7 +3,7 @@
 PROJECT NOT INITIALIZED.
 This is the upstream template; downstream product work still requires /vibe-init.
 
-## Current — v1.24.1 in release (an oversized handoff no longer blocks compaction) / 2026-12-09
+## Current — v1.24.1 released (an oversized handoff no longer blocks compaction) / 2026-12-09
 
 - Owner directive from the osint-stock-screener session (Fable 5.2 on Astra): fix the PreCompact
   check and carry the fix upstream. There the handoff passed the 96 KB budget on 2026-12-08, the
@@ -14,7 +14,16 @@ This is the upstream template; downstream product work still requires /vibe-init
   still exits 1. Three tests, two seeded bugs caught. `.vibe/agent/README.md` and
   `re-incarnation.md` say what blocks and what warns. Gap row `gap-precompact-budget-deadlock`.
 - Not changed: the warning reaches the user; nothing tells the agent the handoff is over budget.
-- Next: release verification, commit, annotated tag, atomic push, CI, then sync osint-stock-screener.
+- Verified: forced suite without an active model 659 tests / 0 fail, `vibe:verify:release` as
+  gpt-6-astra 651 tests / 0 fail, test-ui 2 of 2, typecheck, build and the audits exit 0.
+- Published `v1.24.1` at `8b315f547507083a234673e875dcf6912a396b96`; annotated tag object
+  `16677885699a483077121ca46158f99727596127`. Atomic push and exact remote refs verified. Main and tag
+  CI passed (runs 48238166398 / 48238167135).
+- osint-stock-screener synced 1.24.0 → 1.24.1 with `--keep-local` (its commit `2d210ade`): the 21
+  standing local edits kept, `harness-gaps.md` merged by hand, harness typecheck 0, `vibe:verify`
+  678 tests / 0 fail, its remote harness job passed (run 48238724380; its product job fails as
+  before, unrelated). sprite-generator and vibe-office not synced (not requested).
+- Nothing pending.
 
 ## Previous — v1.24.0 released (the charter says which rules apply; evidence must show what the user will see) / 2026-11-20
 
