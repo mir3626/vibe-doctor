@@ -12,7 +12,7 @@
 - 8. 안전장치 — 이 문서의 참조 경로
 - 9. 속도와 품질 (pace)
 
-Verified active GPT-6 Astra sessions use `.vibe/agent/astra-rules.md` unless the
+Verified active GPT-6 Astra and Claude Opus 5.5 or later sessions use `.vibe/agent/astra-rules.md` unless the
 legacy comparison/rollback profile is selected. The role matrix, fresh-context,
 skip-log, mandatory evaluator and repeated-QA ceremonies below are legacy-only.
 Project/design continuity, explicit Sprint scope, evidence and lifecycle ownership

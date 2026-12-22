@@ -248,6 +248,8 @@ describe('statusline.mjs', () => {
     );
     // Another model of the same profile changes nothing for harness commands.
     assert.equal(runNodeStatusline(root, reported('claude-fable-5-2'), env).stdout, line(0));
+    // A later Opus is on the same profile without a registry entry.
+    assert.equal(runNodeStatusline(root, reported('claude-opus-5-6'), env).stdout, line(0));
     // A context-window suffix names the same model; no input or no claim means nothing to compare.
     assert.equal(runNodeStatusline(root, reported('claude-opus-5-5'), env).stdout, line(0));
     assert.equal(runNodeStatusline(root, undefined, env).stdout, line(0));

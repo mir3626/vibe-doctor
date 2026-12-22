@@ -1,6 +1,6 @@
 # Astra execution contract
 
-Applies only to the active `gpt-6-astra` (Codex) or `claude-opus-5-5` (Claude, any
+Applies only to the active `gpt-6-astra` (Codex) or Claude Opus 5.5 or later (any
 context-window variant such as `[1m]`) model, or a successor explicitly marked
 `harnessProfile: astra` in the model registry. Lower/unknown models use the
 existing common rules. A parent's profile never grants eligibility to a child.

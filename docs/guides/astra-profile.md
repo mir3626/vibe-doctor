@@ -10,7 +10,7 @@
 - Shared infrastructure
 - Paired evaluation
 
-GPT-6 Astra and Claude Opus 5.5 use a short execution contract in `.vibe/agent/astra-rules.md`.
+GPT-6 Astra and Claude Opus 5.5 or later use a short execution contract in `.vibe/agent/astra-rules.md`.
 Lower and unknown models retain the existing prompts and workflow obligations.
 Runtime correctness and test infrastructure improvements are shared by all models.
 This is workflow selection, not a security boundary or proof of model quality.
@@ -29,9 +29,12 @@ node --import tsx .vibe/harness/src/commands/verify.ts --changed
 Do not persist this variable globally. Clear/reselect it on model switches and
 delegation. `VIBE_ACTIVE_PROVIDER` defaults to `codex`. A Claude session sets
 `VIBE_ACTIVE_PROVIDER=anthropic` (alias `claude`) with its model, for example in the project's
-git-ignored `.claude/settings.local.json` `env`; Anthropic models are eligible only through a
-registry entry marked astra (`claude-opus-5-5`), a context-window suffix such as `[1m]` names the
-same model, and Claude 4.x and earlier, Sonnet and Haiku are known lower tiers. Other providers stay legacy.
+git-ignored `.claude/settings.local.json` `env`. Claude Opus 5.5 and every later Opus are eligible by
+the version in the model ID (a regular expression in `harness-profile.mjs`: `claude-opus-5-5`,
+`claude-opus-5-6`, `claude-opus-6`, with a date or other suffix), without a registry entry. Any other
+Anthropic model needs a registry entry marked astra (`claude-fable-5-2`). A context-window suffix such
+as `[1m]` names the same model, and Claude 4.x and earlier, Sonnet and Haiku are known lower tiers.
+Other providers stay legacy.
 The statusline reads the model Claude Code reports to it and falls back to these variables.
 Harness commands (preflight, sprint-complete, audits, verify) cannot see that report: after `/model`
 they keep the profile of the model the variables name until the variables change. The statusline
@@ -45,9 +48,11 @@ is unknown until explicitly pinned; a registry role alias alone is not execution
 
 `VIBE_HARNESS_PROFILE=legacy` forces the old prompt/workflow route even for Astra, for rollback
 and paired comparisons. `VIBE_HARNESS_PROFILE=astra` cannot promote a lower or
-unknown model. Verified successors are added explicitly as exact API IDs with
-`harnessProfile: "astra"` in the existing model registry. Do not infer eligibility
-from a version number or marketing label. Require a same-condition comparison
+unknown model. Claude Opus 5.5 or later is the one rule based on a version number: the owner
+decided on 2026-12-22 that every such Opus counts as SOTA, so a new Opus needs no comparison and no
+release here. Every other verified successor is added explicitly as an exact API ID with
+`harnessProfile: "astra"` in the existing model registry. For those, do not infer eligibility
+from a version number or marketing label, and require a same-condition comparison
 before marking a successor. Known lower tiers cannot be promoted by that flag.
 A strong Claude model without such an entry, such as `claude-fable-5-1`, stays legacy until that
 comparison registers it. The CLAUDE.md legacy-model override gate (which mechanical overrides a

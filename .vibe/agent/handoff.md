@@ -3,7 +3,19 @@
 PROJECT NOT INITIALIZED.
 This is the upstream template; downstream product work still requires /vibe-init.
 
-## Current — v1.24.1 released (an oversized handoff no longer blocks compaction) / 2026-12-09
+## Current — v1.25.0 (Claude Opus 5.5 or later counts as SOTA by version) / 2026-12-22
+
+- Owner directive from the byeol-prototype session (Claude Opus 5.6): add Opus 5.6 to the SOTA
+  models, treat every Opus 5.5 or later as SOTA by a regular expression, and release upstream.
+  `docs/release/v1.25.0.md` has the record.
+- `harness-profile.mjs` reads the version in the model ID for the `anthropic` provider; no registry
+  entry is needed. `VIBE_HARNESS_PROFILE=legacy` still wins. The `flagship` tier still resolves to
+  `claude-opus-5-5`. Six seeded bugs caught.
+- Verified: forced suite without an active model 660 tests / 0 fail, `vibe:verify:release` as
+  claude-opus-5-6 652 tests / 0 fail, test-ui 2 of 2, typecheck, build and the audits exit 0. A
+  dry-run sync of byeol-prototype (v1.24.1) against this tree reports no conflict.
+
+## Previous — v1.24.1 released (an oversized handoff no longer blocks compaction) / 2026-12-09
 
 - Owner directive from the osint-stock-screener session (Fable 5.2 on Astra): fix the PreCompact
   check and carry the fix upstream. There the handoff passed the 96 KB budget on 2026-12-08, the

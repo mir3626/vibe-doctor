@@ -3,7 +3,7 @@ name: vibe-review
 description: Template/harness review for vibe-doctor process health (orchestration rules, sync, agent contracts). Use when the user asks for /vibe-review or a harness or process review; a product code review does not use it.
 ---
 
-For a verified active Astra-profile model (GPT-6 Astra, Claude Opus 5.5, or a registry successor marked `harnessProfile: astra`), use `.vibe/agent/astra-rules.md`
+For a verified active Astra-profile model (GPT-6 Astra, Claude Opus 5.5 or later, or a registry successor marked `harnessProfile: astra`), use `.vibe/agent/astra-rules.md`
 unless the legacy comparison/rollback profile was explicitly selected. It replaces
 mandatory role, interview, per-item goal, creative and repeated-QA ceremonies in
 this runbook. Keep the concrete initialization, state, ownership and authorization

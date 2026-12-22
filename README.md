@@ -10,10 +10,14 @@
 
 ## Latest Highlights
 
-### v1.24.1 (2026-12-09) - An oversized handoff no longer blocks compaction
+### v1.25.0 (2026-12-22) - Claude Opus 5.5 and every later Opus count as SOTA by version
 
-- In a downstream project the handoff passed its 96 KB budget and the PreCompact check counted that as a blocking failure: compaction was refused in two sessions until they stopped with `Prompt is too long`, and a session that cannot compact has no room left to trim the file. The check now warns about the size and lets compaction continue, as it already did for a stale narrative. Missing or unreadable state still blocks, and `npm run vibe:checkpoint` still fails on an over-budget handoff.
-- See [docs/release/v1.24.1.md](docs/release/v1.24.1.md).
+- Claude Opus 5.6 fell back to the Legacy profile because only the exact ID `claude-opus-5-5` was registered. The profile now reads the version in the model ID: Opus 5.5 or later (`claude-opus-5-6`, `claude-opus-6`, ...) always gets the Astra profile, with no registry entry and no release here for each new Opus. Opus 5.4 and earlier, Sonnet, Haiku and unregistered models are unchanged, and `VIBE_HARNESS_PROFILE=legacy` still forces Legacy.
+- See [docs/release/v1.25.0.md](docs/release/v1.25.0.md).
+
+### Previous: v1.24.1 (2026-12-09) - An oversized handoff no longer blocks compaction
+
+- A handoff over its 96 KB budget made the PreCompact check refuse compaction, and a session that cannot compact has no room left to trim the file. The check now warns about the size and lets compaction continue. Missing or unreadable state still blocks, and `npm run vibe:checkpoint` still fails on an over-budget handoff.
 
 ### Previous: v1.24.0 (2026-11-20) - The charter says which rules apply; evidence must show what the user will see
 
@@ -464,7 +468,7 @@ Root `src/**`, `scripts/**`, `test/**`, `app/**`, `components/**`, and `lib/**` 
 
 ## 버전 / tag 정책
 
-현재 릴리스는 `harnessVersion: 1.24.1` 입니다. 릴리스를 자를 때는 `package.json`, `.vibe/config.json`, release note, tag를 같은 버전으로 맞춥니다.
+현재 릴리스는 `harnessVersion: 1.25.0` 입니다. 릴리스를 자를 때는 `package.json`, `.vibe/config.json`, release note, tag를 같은 버전으로 맞춥니다.
 
 - `harnessVersion` 은 `.vibe/config.json` 과 `package.json` 에 semver로 기록합니다.
 - 각 minor/patch 릴리스는 해당 커밋에 `vMAJOR.MINOR.PATCH` git tag를 붙인 뒤 origin에 push합니다.

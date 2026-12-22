@@ -30,19 +30,37 @@ it('only explicit eligible models get Astra; unknown, aliases and lower tiers re
   assert.equal(runtimeHarnessProfile({ CODEX_MODEL: 'gpt-6-astra' }).profile, 'legacy');
 });
 
-it('Claude Opus 5.5 gets Astra only through an explicit anthropic registry entry', () => {
+it('Claude Opus 5.5 and every later Opus get Astra from the version in the model ID, without a registry entry', () => {
+  for (const model of ['claude-opus-5-5', 'claude-opus-5-6', 'claude-opus-5-6[1m]', 'claude-opus-5.6', 'claude-opus-5-9',
+    'claude-opus-5-10', 'claude-opus-6', 'claude-opus-6-0', 'claude-opus-7-2[1m]', 'claude-opus-10', 'claude-opus-10-1',
+    'claude-opus-5-6-20261201', 'claude-opus-6-20270301', 'claude-opus-5-5-preview']) {
+    for (const provider of ['anthropic', 'claude']) {
+      assert.equal(resolveHarnessProfile({ model, provider }).profile, 'astra', `${provider} ${model}`);
+    }
+    assert.equal(resolveHarnessProfile({ model, provider: 'anthropic', override: 'legacy' }).profile, 'legacy', model);
+    assert.equal(resolveHarnessProfile({ model, provider: 'codex' }).profile, 'legacy', model);
+  }
+  for (const model of ['claude-opus-5', 'claude-opus-5-0', 'claude-opus-5-4', 'claude-opus-5-4-20260601', 'claude-opus-5-20260101',
+    'claude-opus-5[1m]', 'claude-opus-4-8', 'claude-opus-4-20250514', 'claude-3-opus-20240229', 'claude-opus-20240229', 'claude-opus',
+    'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-fable-5-3', 'x-claude-opus-5-6', 'opus']) {
+    assert.equal(resolveHarnessProfile({ model, provider: 'anthropic' }).profile, 'legacy', model);
+  }
+});
+
+it('the anthropic registry can add an exact model but never promotes a known lower tier', () => {
   const registry = { schemaVersion: 1, providers: { anthropic: { knownModels: {
     opus: { apiId: 'claude-opus-5-5', harnessProfile: 'astra' },
     oldOpus: { apiId: 'claude-opus-4-6', harnessProfile: 'astra' },
+    fable: { apiId: 'claude-fable-5-2', harnessProfile: 'astra' },
     sonnet: { apiId: 'claude-sonnet-5', harnessProfile: 'astra' },
   } } } };
   for (const provider of ['anthropic', 'claude']) {
-    assert.equal(resolveHarnessProfile({ model: 'claude-opus-5-5', provider, registry }).profile, 'astra', provider);
-    assert.equal(resolveHarnessProfile({ model: 'claude-opus-5-5[1m]', provider, registry }).profile, 'astra', provider);
+    assert.equal(resolveHarnessProfile({ model: 'claude-fable-5-2', provider, registry }).profile, 'astra', provider);
+    assert.equal(resolveHarnessProfile({ model: 'claude-fable-5-2[1m]', provider, registry }).profile, 'astra', provider);
   }
-  assert.equal(resolveHarnessProfile({ model: 'claude-opus-5-5', provider: 'anthropic' }).profile, 'legacy');
+  assert.equal(resolveHarnessProfile({ model: 'claude-fable-5-2', provider: 'anthropic' }).profile, 'legacy');
   assert.equal(resolveHarnessProfile({ model: 'claude-opus-5-5', provider: 'anthropic', registry, override: 'legacy' }).profile, 'legacy');
-  for (const model of ['claude-opus-4-6', 'claude-sonnet-5', 'claude-haiku-4-5', 'claude-opus-5-5-preview', undefined]) {
+  for (const model of ['claude-opus-4-6', 'claude-sonnet-5', 'claude-haiku-4-5', 'claude-fable-5-2-preview', undefined]) {
     assert.equal(resolveHarnessProfile({ model, provider: 'anthropic', registry }).profile, 'legacy', String(model));
   }
   assert.equal(resolveHarnessProfile({ model: 'claude-opus-5-5', provider: 'codex', registry }).profile, 'legacy');

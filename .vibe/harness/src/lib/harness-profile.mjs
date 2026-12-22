@@ -7,10 +7,13 @@ const KNOWN_LOWER = {
   anthropic: /^claude-(?:(?:opus|sonnet|haiku)-[0-4](?:[.-]|$)|sonnet-|haiku-)/,
 };
 const PROVIDER_ALIASES = { claude: 'anthropic' };
+// Claude Opus 5.5 and every later Opus, read from the version in the ID (5-5, 5-6, 5-10, 6, 6-1, ...) with any
+// suffix after it. A date is not a minor version: `claude-opus-5-20260101` is Opus 5.0.
+const OPUS_5_5_OR_LATER = /^claude-opus-(?:5[.-](?:[5-9]|[1-9]\d)|[6-9]|[1-9]\d)(?!\d)/;
 
-// Eligibility is explicit, never an ordering comparison on a model name.
-// Codex: `gpt-6-astra`, or a registry entry marked astra. Anthropic:
-// only a registry entry marked astra (Claude Opus 5.5); a context-window suffix such as `[1m]` is the same model.
+// Codex: `gpt-6-astra`, or a registry entry marked astra. Anthropic: Opus 5.5 or later by version (owner
+// decision, no registry entry needed), or a registry entry marked astra. Every other model needs its exact
+// ID in the registry. A context-window suffix such as `[1m]` is the same model.
 export function resolveHarnessProfile({ model, provider = 'codex', override, registry } = {}) {
   const requestedModel = typeof model === 'string' && model.trim() ? model.trim() : null;
   const family = PROVIDER_ALIASES[provider] ?? provider;
@@ -20,7 +23,7 @@ export function resolveHarnessProfile({ model, provider = 'codex', override, reg
   const knownLower = (KNOWN_LOWER[family] ?? /^/).test(baseModel ?? '');
   const registered = !knownLower && baseModel !== null && entry?.harnessProfile === 'astra';
   const eligible = family === 'codex' ? requestedModel === 'gpt-6-astra' || registered
-    : family === 'anthropic' ? registered : false;
+    : family === 'anthropic' ? OPUS_5_5_OR_LATER.test(baseModel ?? '') || registered : false;
   const profile = eligible && override !== 'legacy' ? 'astra' : 'legacy';
   return { profile, requestedModel, effectiveModel: null, effectiveEffort: null,
     reason: override === 'legacy' ? 'explicit-legacy' : eligible ? 'verified-model' : 'lower-or-unknown-model' };
