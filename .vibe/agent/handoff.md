@@ -3,7 +3,7 @@
 PROJECT NOT INITIALIZED.
 This is the upstream template; downstream product work still requires /vibe-init.
 
-## Current — v1.25.0 (Claude Opus 5.5 or later counts as SOTA by version) / 2026-12-22
+## Current — v1.25.0 released (Claude Opus 5.5 or later counts as SOTA by version) / 2026-12-22
 
 - Owner directive from the byeol-prototype session (Claude Opus 5.6): add Opus 5.6 to the SOTA
   models, treat every Opus 5.5 or later as SOTA by a regular expression, and release upstream.
@@ -14,6 +14,13 @@ This is the upstream template; downstream product work still requires /vibe-init
 - Verified: forced suite without an active model 660 tests / 0 fail, `vibe:verify:release` as
   claude-opus-5-6 652 tests / 0 fail, test-ui 2 of 2, typecheck, build and the audits exit 0. A
   dry-run sync of byeol-prototype (v1.24.1) against this tree reports no conflict.
+- Published `v1.25.0` at `1154ed7d8191953acf2742e04f1181354b7f8912`; annotated tag object
+  `359f4a53755ee839ce7b2353a6a0ed0bf79792f3`. Atomic push and exact remote refs verified. Main and tag
+  CI passed (runs 51035119973 / 51035120219).
+- byeol-prototype synced 1.24.1 → 1.25.0 without a conflict: `vibe:verify:release` as claude-opus-5-6
+  652 tests / 0 fail there. Its remote CI did not start (account billing). osint-stock-screener,
+  sprite-generator and vibe-office not synced (not requested).
+- Nothing pending.
 
 ## Previous — v1.24.1 released (an oversized handoff no longer blocks compaction) / 2026-12-09
 
