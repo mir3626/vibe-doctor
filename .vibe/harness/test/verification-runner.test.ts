@@ -67,6 +67,67 @@ function manifest(groups: VerificationGroup[]): VerificationManifest {
 }
 
 describe('verification group manifest and planner', () => {
+  it('skips the inventory only when no group needs a receipt', async () => {
+    const root = await makeTempDir();
+    await mkdir(path.join(root, '.vibe/harness/test'), { recursive: true });
+    await writeFile(path.join(root, '.vibe/harness/test/groups.json'),
+      JSON.stringify(manifest([group('core', 'command')])));
+    // The explicit selection works outside Git. A selected group must never hash an empty fallback.
+    const plan = (file: string) => execFile(process.execPath, [
+      '--import', 'tsx', path.resolve('.vibe/harness/src/commands/verify.ts'),
+      '--root', root, '--paths', file, '--plan', '--json',
+    ], { env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(root) }, windowsHide: true });
+    const empty = JSON.parse((await plan('product/문서.md')).stdout);
+    assert.deepEqual(empty.groups, []);
+    assert.deepEqual(empty.ignoredPaths, ['product/문서.md']);
+    await assert.rejects(plan('package.json'), /git ls-files/);
+  });
+
+  it('reads large Git lists through the last path for selection, receipts and rechecks', async () => {
+    const root = await makeTempDir();
+    const git = (args: string[]) => execFile('git', args, { cwd: root, windowsHide: true });
+    const before = 'zz/이전 이름.txt';
+    const after = 'zz/마지막 입력.txt';
+    const spec = group('core', 'command', { inputPatterns: ['zz/**'], impactPatterns: ['zz/**'] });
+    await mkdir(path.join(root, '.vibe/harness/test'), { recursive: true });
+    await writeFile(path.join(root, '.vibe/harness/test/groups.json'), JSON.stringify(manifest([spec])));
+    await mkdir(path.join(root, 'zz'));
+    await writeFile(path.join(root, before), 'one');
+    await writeFile(path.join(root, '.gitignore'), '.vibe/runs/\n');
+    await git(['init']);
+    await git(['add', '.']);
+    const blob = (await git(['rev-parse', ':' + before])).stdout.trim();
+    // Reuse one blob in the index only. The worktree lacks these paths, so status and diff
+    // exceed 1 MiB too. No large checkout or per-file writes are required.
+    const prefix = '자료'.repeat(30);
+    const bulk = Array.from({ length: 3000 }, (_, i) => 'bulk/' + prefix + '/' + prefix + ' ' + i);
+    assert.ok(Buffer.byteLength(bulk.join('\0')) > 1024 * 1024);
+    const staged = spawnSync('git', ['update-index', '-z', '--index-info'], {
+      cwd: root, windowsHide: true, encoding: 'utf8',
+      input: bulk.map(file => '100644 ' + blob + '\t' + file + '\0').join(''),
+    });
+    assert.equal(staged.status, 0, staged.stderr);
+    await git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'base']);
+    await git(['mv', before, after]);
+    const verify = (...args: string[]) => execFile(process.execPath, [
+      '--import', 'tsx', path.resolve('.vibe/harness/src/commands/verify.ts'), '--root', root, ...args,
+    ], { env: { ...process.env, VIBE_VERIFY_BASE: '' }, windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
+    const plan = async (...args: string[]) => JSON.parse((await verify('--plan', '--json', ...args)).stdout);
+    const status = await plan();
+    assert.deepEqual(status.ignoredPaths, [...bulk].sort());
+    assert.ok(status.changedPaths.includes(before) && status.changedPaths.includes(after));
+    const diff = await plan('--base', 'HEAD');
+    assert.deepEqual(diff.ignoredPaths, status.ignoredPaths);
+    assert.ok(diff.changedPaths.includes(before) && diff.changedPaths.includes(after));
+    assert.equal(diff.groups[0].inputHash, status.groups[0].inputHash);
+    await verify('--paths', after);
+    assert.equal((await plan('--paths', after)).groups[0].action, 'reuse');
+    await writeFile(path.join(root, after), 'two');
+    const edited = (await plan('--paths', after)).groups[0];
+    assert.notEqual(edited.inputHash, status.groups[0].inputHash);
+    assert.equal(edited.action, 'run');
+  });
+
   it('keeps passing groups after a later failure and rejects mutation of reused inputs', async () => {
     const root = await makeTempDir();
     const verifyPath = path.resolve('.vibe/harness/src/commands/verify.ts');

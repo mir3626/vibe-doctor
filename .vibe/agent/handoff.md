@@ -3,7 +3,18 @@
 PROJECT NOT INITIALIZED.
 This is the upstream template; downstream product work still requires /vibe-init.
 
-## Current — v1.25.0 released (Claude Opus 5.5 or later counts as SOTA by version) / 2026-12-22
+## Current — main after v1.25.0 · 2026-12-23
+
+- A downstream checkout exceeded 1 MiB in tracked path names alone. `vibe:verify:plan`
+  stopped with `spawnSync git ENOBUFS` even for a product-only selection.
+- [Verification](../harness/src/commands/verify.ts) now streams Git paths, includes both sides
+  of moves and skips inventory for zero selected groups. Incomplete input cannot earn a receipt.
+- [Regression tests](../harness/test/verification-runner.test.ts) failed before the change and
+  passed after it. Windows full rerun of `npm run vibe:verify:release` passed all nine groups
+  (657 passed, one skipped). A dashboard startup timeout in the first run passed in isolation
+  and in the rerun with its existing limit. No version bump or tag. Last release remains v1.25.0.
+
+## Previous — v1.25.0 released (Claude Opus 5.5 or later counts as SOTA by version) / 2026-12-22
 
 - Owner directive from a downstream session (Claude Opus 5.6): add Opus 5.6 to the SOTA
   models, treat every Opus 5.5 or later as SOTA by a regular expression, and release upstream.

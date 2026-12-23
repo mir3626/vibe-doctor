@@ -1,5 +1,6 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import {
   lstat,
@@ -283,12 +284,23 @@ export function validateVerificationManifest(
   return manifest as VerificationManifest;
 }
 
-function gitBuffer(root: string, args: string[]): Buffer {
-  return execFileSync('git', args, {
-    cwd: root,
-    encoding: 'buffer',
-    windowsHide: true,
-  });
+// Paths can span read boundaries, including in the middle of a UTF-8 character.
+// Git -z escapes nothing. Publish the list only after the last NUL and a successful exit.
+async function gitPaths(root: string, args: string[]): Promise<string[]> {
+  const git = spawn('git', args, { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+  const entries: string[] = [];
+  const read = async () => {
+    let pending = '';
+    for await (const chunk of git.stdout.setEncoding('utf8')) {
+      const fields = (pending + chunk).split('\0');
+      pending = fields.pop()!;
+      for (const field of fields) entries.push(field);
+    }
+    if (pending) throw new Error(`git ${args[0]} returned an incomplete path`);
+  };
+  const [[code, signal]] = await Promise.all([once(git, 'close'), read()]);
+  if (code !== 0) throw new Error(`git ${args[0]} failed (${signal ?? code})`);
+  return entries;
 }
 
 function gitText(root: string, args: string[]): string {
@@ -299,16 +311,7 @@ function gitText(root: string, args: string[]): string {
   }).trim();
 }
 
-function parseNullSeparated(buffer: Buffer): string[] {
-  return buffer
-    .toString('utf8')
-    .split('\0')
-    .map(normalizePath)
-    .filter(Boolean);
-}
-
-function parseStatusPaths(buffer: Buffer): string[] {
-  const tokens = buffer.toString('utf8').split('\0');
+function parseStatusPaths(tokens: string[]): string[] {
   const result: string[] = [];
   for (let index = 0; index < tokens.length; index += 1) {
     const entry = tokens[index];
@@ -322,10 +325,9 @@ function parseStatusPaths(buffer: Buffer): string[] {
     }
     if (status.includes('R') || status.includes('C')) {
       const paired = normalizePath(tokens[index + 1] ?? '');
-      if (paired) {
-        result.push(paired);
-        index += 1;
-      }
+      if (!paired) throw new Error('git status returned an incomplete rename or copy');
+      result.push(paired);
+      index += 1;
     }
   }
   return result;
@@ -359,10 +361,8 @@ async function loadManifest(root: string): Promise<VerificationManifest> {
   return validateVerificationManifest(parsed, await listHarnessTestFiles(root));
 }
 
-function listRepositoryFiles(root: string): string[] {
-  return uniqueSorted(parseNullSeparated(
-    gitBuffer(root, ['ls-files', '-co', '--exclude-standard', '-z']),
-  ));
+async function listRepositoryFiles(root: string): Promise<string[]> {
+  return uniqueSorted(await gitPaths(root, ['ls-files', '-co', '--exclude-standard', '-z']));
 }
 
 function resolveObservedHead(root: string): string | null {
@@ -396,24 +396,13 @@ async function collectChangedPaths(
           forceAllReason: `verification base is not an ancestor of HEAD: ${resolved}`,
         };
       }
-      const tracked = parseNullSeparated(gitBuffer(root, [
-        'diff',
-        '--name-only',
-        '-z',
-        resolved,
-        '--',
-      ]));
-      const untracked = parseNullSeparated(gitBuffer(root, [
-        'ls-files',
-        '--others',
-        '--exclude-standard',
-        '-z',
-      ]));
+      const tracked = await gitPaths(root, ['diff', '--name-only', '--no-renames', '-z', resolved, '--']);
+      const untracked = await gitPaths(root, ['ls-files', '--others', '--exclude-standard', '-z']);
       return { paths: uniqueSorted([...tracked, ...untracked]) };
     }
     return {
       paths: uniqueSorted(parseStatusPaths(
-        gitBuffer(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all']),
+        await gitPaths(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all']),
       )),
     };
   } catch (error) {
@@ -887,7 +876,7 @@ async function createPlan(options: CliOptions): Promise<{
     ...(options.tier ? { tier: options.tier } : {}),
     ...(changed.forceAllReason ? { forceAllReason: changed.forceAllReason } : {}),
   });
-  const repositoryFiles = listRepositoryFiles(options.root);
+  const repositoryFiles = selection.selectedGroupIds.length ? await listRepositoryFiles(options.root) : [];
   const observedHead = resolveObservedHead(options.root);
   const groups: VerificationPlanGroup[] = [];
   for (const group of manifest.groups.filter((entry) =>
@@ -963,7 +952,7 @@ async function executePlan(
   const byId = new Map(manifest.groups.map((group) => [group.id, group]));
   const runnable = plan.groups.filter((group) => group.action === 'run');
   const verifyStableInputs = async (planned: VerificationPlanGroup, group: VerificationGroup): Promise<void> => {
-    const current = await computeGroupInputHash(root, manifest, group, listRepositoryFiles(root), plan.unknownHarnessPaths);
+    const current = await computeGroupInputHash(root, manifest, group, await listRepositoryFiles(root), plan.unknownHarnessPaths);
     if (current !== planned.inputHash) {
       await invalidateReceipt(root, planned.id, planned.inputHash);
       throw new Error(`verification inputs changed during execution: ${planned.id}; rerun against stable inputs`);

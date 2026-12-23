@@ -6,6 +6,8 @@ This file is project-owned runtime state. Downstream `/vibe-init` rewrites it be
 
 ## Entries
 
+- 2026-12-23T12:39:52+09:00 [decision][verification-paths] [Stream Git path lists](../harness/src/commands/verify.ts) for large repositories. Empty selections skip inventory. [Tests](../harness/test/verification-runner.test.ts) cover a list over 1 MiB, a rename, last-path invalidation and Git failure. Nine groups passed on rerun. Unreleased.
+
 - 2026-12-22T19:43:29+09:00 [release][v1.25.0] Published 1154ed7 plus annotated tag 359f4a53 atomically; exact remote refs and both CI runs passed (51035119973 / 51035120219). One downstream synced 1.24.1 → 1.25.0 without a conflict: 652 tests / 0 fail locally. Other downstream projects not synced.
 - 2026-12-22T19:20:02+09:00 [release][v1.25.0] Owner directive from a downstream session (Claude Opus 5.6): Opus 5.5 or later always counts as SOTA, matched by a regular expression, and 5.6 joins the registry. Before this only the exact ID claude-opus-5-5 got the Astra profile. The registry flagship tier is unchanged (docs/release/v1.25.0.md).
 - 2026-12-09T14:56:00+09:00 [release][v1.24.1] Published 8b315f5 plus annotated tag 16677885 atomically; exact remote refs and both CI runs passed (48238166398 / 48238167135). osint-stock-screener synced with --keep-local (2d210ade): harness typecheck 0, vibe:verify 678 tests / 0 fail, remote harness job passed (48238724380). Other downstream projects not synced.
